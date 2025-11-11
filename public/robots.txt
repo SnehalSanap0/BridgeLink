@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+
+# Allow access to main public pages
+Allow: /login
+Allow: /signup
+
+# Disallow private user areas (these require authentication)
+Disallow: /student/
+Disallow: /alumni/
+Disallow: /admin/
+
+# Allow Google verification file
+Allow: /google527873ba8e4ab5a7.html
+
+# Sitemap location
+Sitemap: https://bridgelink.in/sitemap.xml

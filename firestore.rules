@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function getUserRole(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.role;
+    }
+    
+    function getUserCollege(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.college;
+    }
+    
+    function canReadPost(postId) {
+      let post = get(/databases/$(database)/documents/posts/$(postId)).data;
+      return post.visibility == 'global' || 
+             post.college == getUserCollege(request.auth.uid);
+    }
+    
+    // Allow reading admins collection for uniqueness check during signup
+    match /colleges/{college}/branches/{branch}/admins/{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    // Social Posts Collection
+    match /posts/{postId} {
+      // Allow read access based on visibility
+      allow read: if request.auth != null && 
+        (resource.data.visibility == 'global' || 
+         resource.data.college == getUserCollege(request.auth.uid));
+      
+      // Allow create for authenticated users
+      allow create: if request.auth != null && 
+        request.auth.uid == resource.data.authorId;
+      
+      // Allow update/delete only by author or admin
+      allow update, delete: if request.auth != null && 
+        (request.auth.uid == resource.data.authorId || 
+         getUserRole(request.auth.uid) == 'admin');
+         
+      // Comments subcollection
+      match /comments/{commentId} {
+        // Allow read if user can read the parent post
+        allow read: if request.auth != null && canReadPost(postId);
+        
+        // Allow create for authenticated users
+        allow create: if request.auth != null && 
+          request.auth.uid == resource.data.userId;
+        
+        // Allow update/delete only by author or admin
+        allow update, delete: if request.auth != null && 
+          (request.auth.uid == resource.data.userId || 
+           getUserRole(request.auth.uid) == 'admin');
+      }
+      
+      // Likes subcollection
+      match /likes/{userId} {
+        // Allow read if user can read the parent post
+        allow read: if request.auth != null && canReadPost(postId);
+        
+        // Allow create/delete only by the user themselves
+        allow create, delete: if request.auth != null && 
+          request.auth.uid == userId;
+      }
+    }
+    
+    // Reports Collection
+    match /reports/{reportId} {
+      // Only admins can read reports
+      allow read: if request.auth != null && 
+        getUserRole(request.auth.uid) == 'admin';
+      
+      // Allow create for authenticated users
+      allow create: if request.auth != null && 
+        request.auth.uid == resource.data.reporterId;
+      
+      // Only admins can update reports (resolve them)
+      allow update: if request.auth != null && 
+        getUserRole(request.auth.uid) == 'admin';
+    }
+    
+    // Allow all authenticated users to read/write everything else
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

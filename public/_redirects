@@ -1,0 +1,14 @@
+# SEO and verification files (serve as-is)
+/google527873ba8e4ab5a7.html    /google527873ba8e4ab5a7.html   200
+/sitemap.xml                    /sitemap.xml                   200
+/robots.txt                     /robots.txt                    200
+
+# Redirect all routes to index.html for SPA
+/*    /index.html   200
+
+# Specific routes for better SEO
+/student/*    /index.html   200
+/alumni/*     /index.html   200
+/admin/*      /index.html   200
+/login        /index.html   200
+/signup       /index.html   200
